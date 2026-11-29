@@ -49,10 +49,10 @@ jobs:
 
       - name: Persist experiment evidence
         run: |
-          if ! git diff --quiet -- state/; then
+          git add state/
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state/
             git commit -m "experiment: record bounded run [skip ci]"
             git push
           else
