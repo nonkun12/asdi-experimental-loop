@@ -38,7 +38,10 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run bounded experiment batch
-        run: python loop.py --cycles "${{ inputs.cycles || '12' }}" --seed "${{ inputs.seed || '7' }}"
+        env:
+          CYCLES: ${{ inputs.cycles || '12' }}
+          SEED: ${{ inputs.seed || '7' }}
+        run: python loop.py --cycles "$CYCLES" --seed "$SEED"
 
       - name: Persist experiment evidence
         run: |
