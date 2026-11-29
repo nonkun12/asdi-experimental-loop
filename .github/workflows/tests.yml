@@ -1,6 +1,10 @@
 name: Tests
 
 on:
+  push:
+    branches:
+      - main
+      - feat/minimal-experiment-loop
   pull_request:
   workflow_dispatch:
 
