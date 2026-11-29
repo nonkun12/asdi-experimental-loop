@@ -1,9 +1,8 @@
 name: ASDI Experimental Loop
 
 on:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: "3-59/5 * * * *"
   workflow_dispatch:
     inputs:
       cycles:
@@ -26,7 +25,6 @@ concurrency:
 
 jobs:
   experiment:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -47,14 +45,27 @@ jobs:
           SEED: ${{ inputs.seed || '7' }}
         run: python loop.py --cycles "$CYCLES" --seed "$SEED"
 
-      - name: Persist experiment evidence
+      - name: Archive this batch's evidence
+        run: tail -n "$CYCLES" state/history.jsonl > run-evidence.jsonl
+        env:
+          CYCLES: ${{ inputs.cycles || '12' }}
+
+      - name: Upload experiment evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-evidence-${{ github.run_id }}
+          path: run-evidence.jsonl
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Persist best candidate only when improved
         run: |
-          git add state/
+          git add state/best.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "experiment: record bounded run [skip ci]"
+            git commit -m "experiment: update best candidate [skip ci]"
             git push
           else
-            echo "No state changes to persist."
+            echo "Best candidate unchanged; no repository commit needed."
           fi
