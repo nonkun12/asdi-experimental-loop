@@ -1,0 +1,53 @@
+name: ASDI Experimental Loop
+
+on:
+  workflow_dispatch:
+    inputs:
+      cycles:
+        description: Number of experiments in this batch (1-100)
+        required: false
+        default: "12"
+        type: string
+      seed:
+        description: Reproducible random seed
+        required: false
+        default: "7"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: asdi-experimental-loop
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run bounded experiment batch
+        run: python loop.py --cycles "${{ inputs.cycles || '12' }}" --seed "${{ inputs.seed || '7' }}"
+
+      - name: Persist experiment evidence
+        run: |
+          if ! git diff --quiet -- state/; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/
+            git commit -m "experiment: record bounded run [skip ci]"
+            git push
+          else
+            echo "No state changes to persist."
+          fi
