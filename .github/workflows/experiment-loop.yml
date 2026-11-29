@@ -52,6 +52,7 @@ jobs:
 
       - name: Upload experiment evidence
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: experiment-evidence-${{ github.run_id }}
           path: run-evidence.jsonl
